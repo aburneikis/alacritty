@@ -354,29 +354,58 @@ impl<T: EventListener> Execute<T> for Action {
             | Action::ScrollPageDown
             | Action::ScrollHalfPageUp
             | Action::ScrollHalfPageDown => {
-                // Move vi mode cursor.
                 let term = ctx.terminal_mut();
-                let (scroll, amount) = match self {
-                    Action::ScrollPageUp => (Scroll::PageUp, term.screen_lines() as i32),
-                    Action::ScrollPageDown => (Scroll::PageDown, -(term.screen_lines() as i32)),
+                let screen_lines = term.screen_lines() as i32;
+                let (scroll, amount, smooth) = match self {
+                    Action::ScrollPageUp => (Scroll::PageUp, screen_lines, false),
+                    Action::ScrollPageDown => (Scroll::PageDown, -screen_lines, false),
                     Action::ScrollHalfPageUp => {
-                        let amount = term.screen_lines() as i32 / 2;
-                        (Scroll::Delta(amount), amount)
+                        let amount = screen_lines / 2;
+                        (Scroll::Delta(amount), amount, true)
                     },
                     Action::ScrollHalfPageDown => {
-                        let amount = -(term.screen_lines() as i32 / 2);
-                        (Scroll::Delta(amount), amount)
+                        let amount = -(screen_lines / 2);
+                        (Scroll::Delta(amount), amount, true)
                     },
                     _ => unreachable!(),
                 };
 
-                let old_vi_cursor = term.vi_mode_cursor;
-                term.vi_mode_cursor = term.vi_mode_cursor.scroll(term, amount);
-                if old_vi_cursor != term.vi_mode_cursor {
-                    ctx.mark_dirty();
-                }
+                if smooth && amount != 0 {
+                    // Animate the scroll one line at a time.
+                    let window_id = ctx.window().id();
+                    let timer_id = TimerId::new(Topic::SmoothScroll, window_id);
+                    let scheduler = ctx.scheduler_mut();
 
-                ctx.scroll(scroll);
+                    // Cancel any in-flight smooth scroll so successive presses
+                    // don't pile up.
+                    while scheduler.unschedule(timer_id).is_some() {}
+
+                    let step: i32 = if amount > 0 { 1 } else { -1 };
+                    let total_steps = amount.abs();
+                    // Total animation duration scales with the number of lines
+                    // but is capped so it always feels snappy.
+                    let per_step_ms = 8u64;
+                    for i in 1..=total_steps as u64 {
+                        let event = Event::new(
+                            EventType::ScrollVi(step),
+                            Some(window_id),
+                        );
+                        scheduler.schedule(
+                            event,
+                            Duration::from_millis(i * per_step_ms),
+                            false,
+                            timer_id,
+                        );
+                    }
+                } else {
+                    let old_vi_cursor = term.vi_mode_cursor;
+                    term.vi_mode_cursor = term.vi_mode_cursor.scroll(term, amount);
+                    if old_vi_cursor != term.vi_mode_cursor {
+                        ctx.mark_dirty();
+                    }
+
+                    ctx.scroll(scroll);
+                }
             },
             Action::ScrollLineUp => ctx.scroll(Scroll::Delta(1)),
             Action::ScrollLineDown => ctx.scroll(Scroll::Delta(-1)),

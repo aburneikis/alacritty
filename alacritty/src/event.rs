@@ -545,6 +545,9 @@ pub enum EventType {
     ConfigReload(PathBuf),
     Message(Message),
     Scroll(Scroll),
+    /// Smooth-scroll step: scroll the viewport by `delta` lines and move the
+    /// vi-mode cursor by the same amount so it stays anchored in the viewport.
+    ScrollVi(i32),
     CreateWindow(WindowOptions),
     #[cfg(unix)]
     IpcConfig(IpcConfig),
@@ -1843,6 +1846,15 @@ impl input::Processor<EventProxy, ActionContext<'_, Notifier, EventProxy>> {
             WinitEvent::UserEvent(Event { payload, .. }) => match payload {
                 EventType::SearchNext => self.ctx.goto_match(None),
                 EventType::Scroll(scroll) => self.ctx.scroll(scroll),
+                EventType::ScrollVi(amount) => {
+                    let term = self.ctx.terminal_mut();
+                    let old_vi_cursor = term.vi_mode_cursor;
+                    term.vi_mode_cursor = term.vi_mode_cursor.scroll(term, amount);
+                    if old_vi_cursor != term.vi_mode_cursor {
+                        *self.ctx.dirty = true;
+                    }
+                    self.ctx.scroll(Scroll::Delta(amount));
+                },
                 EventType::BlinkCursor => {
                     // Only change state when timeout isn't reached, since we could get
                     // BlinkCursor and BlinkCursorTimeout events at the same time.
