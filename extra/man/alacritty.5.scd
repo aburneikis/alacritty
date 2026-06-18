@@ -533,7 +533,7 @@ This section documents the *[selection]* table of the configuration file.
 	This string contains all characters that are used as separators for
 	"semantic words" in Alacritty.
 
-	Default: _",│`|:\\"' ()[]{}<>\\t"_
+	Default: _",│`|:\\"' ()[]{}<>\\t./\\\\=~!?@#$%^&*-+;"_
 
 *save_to_clipboard* = _true_ | _false_
 
@@ -907,6 +907,8 @@ _https://docs.rs/winit/latest/winit/keyboard/enum.Key.html#variant.Dead_
 			Toggle block vi selection.
 		*ToggleSemanticSelection*
 			Toggle semantic vi selection.
+		*ToggleWordSelection*
+			Toggle whitespace-delimited word (WORD) vi selection.
 		*SearchNext*
 			Jump to the beginning of the next match.
 		*SearchPrevious*

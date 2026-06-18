@@ -10,6 +10,16 @@ Notable changes to the `alacritty_terminal` crate are documented in its
 
 ## 0.17.0-dev
 
+### Added
+
+- Vi mode `ToggleWordSelection` action to select whitespace-delimited words (WORD), bound to `Alt+Shift+v`
+
+### Changed
+
+- Expanded default `semantic_escape_chars` to include common punctuation (`./\=~!?@#$%^&*-+;`)
+
+## 0.17.0
+
 ### Packaging
 
 - Fixed invalid logo SVG attributes

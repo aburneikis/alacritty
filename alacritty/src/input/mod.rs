@@ -201,6 +201,9 @@ impl<T: EventListener> Execute<T> for Action {
             Action::Vi(ViAction::ToggleSemanticSelection) => {
                 Self::toggle_selection(ctx, SelectionType::Semantic);
             },
+            Action::Vi(ViAction::ToggleWordSelection) => {
+                Self::toggle_selection(ctx, SelectionType::Word);
+            },
             Action::Vi(ViAction::Open) => {
                 let hint = ctx.display().vi_highlighted_hint.take();
                 if let Some(hint) = &hint {

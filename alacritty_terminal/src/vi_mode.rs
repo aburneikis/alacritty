@@ -784,6 +784,8 @@ mod tests {
         assert_eq!(cursor.point, Point::new(Line(0), Column(0)));
     }
 
+
+
     #[test]
     fn scroll_simple() {
         let mut term = term();
