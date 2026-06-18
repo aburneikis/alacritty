@@ -94,6 +94,7 @@ pub enum SelectionType {
     Simple,
     Block,
     Semantic,
+    Word,
     Lines,
 }
 
@@ -220,7 +221,7 @@ impl Selection {
                         && start.side == Side::Left
                         && end.side == Side::Right)
             },
-            SelectionType::Semantic | SelectionType::Lines => false,
+            SelectionType::Semantic | SelectionType::Word | SelectionType::Lines => false,
         }
     }
 
@@ -291,8 +292,16 @@ impl Selection {
             SelectionType::Simple => self.range_simple(start, end, columns),
             SelectionType::Block => self.range_block(start, end),
             SelectionType::Semantic => Some(Self::range_semantic(term, start.point, end.point)),
+            SelectionType::Word => Some(Self::range_word(term, start.point, end.point)),
             SelectionType::Lines => Some(Self::range_lines(term, start.point, end.point)),
         }
+    }
+
+    fn range_word<T>(term: &Term<T>, start: Point, end: Point) -> SelectionRange {
+        let start = term.word_search_left(start);
+        let end = term.word_search_right(end);
+
+        SelectionRange { start, end, is_block: false }
     }
 
     fn range_semantic<T>(term: &Term<T>, mut start: Point, mut end: Point) -> SelectionRange {
@@ -542,6 +551,30 @@ mod tests {
         assert_eq!(selection.to_range(&term(size.0, size.1)).unwrap(), SelectionRange {
             start: Point::new(Line(0), Column(1)),
             end: Point::new(Line(5), Column(3)),
+            is_block: false,
+        });
+    }
+
+
+
+
+
+    #[test]
+    fn word_selection() {
+        let mut term = term(1, 10);
+        // " ab cd ef "
+        for (col, c) in " ab cd ef ".chars().enumerate() {
+            term.grid_mut()[Line(0)][Column(col)].c = c;
+        }
+
+        // Cursor inside "cd" selects the whole WORD.
+        let mut selection =
+            Selection::new(SelectionType::Word, Point::new(Line(0), Column(5)), Side::Left);
+        selection.update(Point::new(Line(0), Column(5)), Side::Left);
+
+        assert_eq!(selection.to_range(&term).unwrap(), SelectionRange {
+            start: Point::new(Line(0), Column(4)),
+            end: Point::new(Line(0), Column(5)),
             is_block: false,
         });
     }

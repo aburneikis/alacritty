@@ -20,6 +20,12 @@ const BRACKET_PAIRS: [(char, char); 4] = [('(', ')'), ('[', ']'), ('{', '}'), ('
 
 pub type Match = RangeInclusive<Point>;
 
+/// Check if a character is considered whitespace for WORD motions/selections.
+#[inline]
+fn is_space(c: char) -> bool {
+    c == ' ' || c == '\t'
+}
+
 /// Terminal regex search state.
 #[derive(Clone, Debug)]
 pub struct RegexSearch {
@@ -535,6 +541,49 @@ impl<T> Term<T> {
             Ok(point) => self.grid.iter_from(point).prev().map_or(point, |cell| cell.point),
             Err(point) => point,
         }
+    }
+
+    /// Find the left end of the current whitespace-delimited word (WORD).
+    #[must_use]
+    pub fn word_search_left(&self, mut point: Point) -> Point {
+        let wide_spacer = Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER;
+        let mut iter = self.grid.iter_from(point);
+        let last_column = self.columns() - 1;
+
+        while let Some(cell) = iter.prev() {
+            if cell.point.column == last_column && !cell.flags.contains(Flags::WRAPLINE) {
+                break;
+            }
+
+            if !cell.flags.intersects(wide_spacer) && is_space(cell.c) {
+                break;
+            }
+
+            point = cell.point;
+        }
+
+        point
+    }
+
+    /// Find the right end of the current whitespace-delimited word (WORD).
+    #[must_use]
+    pub fn word_search_right(&self, mut point: Point) -> Point {
+        let wide_spacer = Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER;
+        let last_column = self.columns() - 1;
+
+        for cell in self.grid.iter_from(point) {
+            if !cell.flags.intersects(wide_spacer) && is_space(cell.c) {
+                break;
+            }
+
+            point = cell.point;
+
+            if point.column == last_column && !cell.flags.contains(Flags::WRAPLINE) {
+                break;
+            }
+        }
+
+        point
     }
 
     /// Searching to the left, find the next character contained in `needles`.

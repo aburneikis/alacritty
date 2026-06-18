@@ -173,6 +173,10 @@ configuration. See *alacritty*(5) for full configuration format documentation.
 :  _"Alt"_
 :  _"Vi|~Search"_
 :  _"ToggleSemanticSelection"_
+|  _"V"_
+:  _"Alt|Shift"_
+:  _"Vi|~Search"_
+:  _"ToggleWordSelection"_
 |  _"Enter"_
 :[
 :  _"Vi|~Search"_

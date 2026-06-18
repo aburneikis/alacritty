@@ -304,6 +304,8 @@ pub enum ViAction {
     ToggleBlockSelection,
     /// Toggle semantic vi selection.
     ToggleSemanticSelection,
+    /// Toggle whitespace-delimited word (WORD) vi selection.
+    ToggleWordSelection,
     /// Jump to the beginning of the next match.
     SearchNext,
     /// Jump to the beginning of the previous match.
@@ -485,6 +487,7 @@ pub fn default_key_bindings() -> Vec<KeyBinding> {
         "v",      ModifiersState::SHIFT,    +BindingMode::VI, ~BindingMode::SEARCH; ViAction::ToggleLineSelection;
         "v",      ModifiersState::CONTROL,  +BindingMode::VI, ~BindingMode::SEARCH; ViAction::ToggleBlockSelection;
         "v",      ModifiersState::ALT,      +BindingMode::VI, ~BindingMode::SEARCH; ViAction::ToggleSemanticSelection;
+        "v",      ModifiersState::ALT | ModifiersState::SHIFT, +BindingMode::VI, ~BindingMode::SEARCH; ViAction::ToggleWordSelection;
         "n",                                +BindingMode::VI, ~BindingMode::SEARCH; ViAction::SearchNext;
         "n",      ModifiersState::SHIFT,    +BindingMode::VI, ~BindingMode::SEARCH; ViAction::SearchPrevious;
         Enter,                              +BindingMode::VI, ~BindingMode::SEARCH; ViAction::Open;
